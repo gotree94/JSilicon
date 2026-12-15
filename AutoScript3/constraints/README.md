@@ -166,6 +166,8 @@ set_input_transition 0.3 [all_inputs]
 
 ## 4. 설계 규칙 제약 (Design Rule Constraints, DRC)
 
+![](004.png)
+
 ```tcl
 set_max_transition 1.0 [current_design]
 set_max_fanout 30 [current_design]
@@ -186,6 +188,8 @@ set_min_capacitance 0.01 [all_outputs]
 ---
 
 ## 5. 동작 조건 (Operating Conditions)
+
+![](005.png)
 
 ```tcl
 set_operating_conditions -min TYPICAL -min_library gscl45nm \
@@ -212,6 +216,8 @@ set_max_area 0
 ---
 
 ## 7. False Path
+
+![](007.png)
 
 ```tcl
 if { [sizeof_collection [get_ports rst_n]] > 0 } {
