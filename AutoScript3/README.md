@@ -1,7 +1,7 @@
-# JSilicon2 멀티-PDK (045 / 090 / 180) 사용 가이드
+# JSilicon3 멀티-PDK (045 / 090 / 180) 사용 가이드
 
 ## 1. 현재 환경 (확인된 내용)
-- 워크스페이스: `C:\Users\user\Desktop\JSilicon2\JSilicon2`
+- 워크스페이스: `C:\Users\user\Desktop\JSilicon3\JSilicon3`
 - 플로우: `run_rtl2gds.csh` → Genus(synthesis) → Innovus(P&R) → GDS
 - `tech/cadence.txt` 기준 로컬에 보이는 PDK:
   - `GPDK045_semi/gsclib045_all_v4.8` (stdcell: `lef/`, `gds/`, `timing/`, `qrc/` 등)
@@ -15,7 +15,7 @@
 PDK별 설정은 `tech/pdk_configs/*.csh` 한 곳에서 정의하고, `run_rtl2gds.csh`가 이를 `source`한 뒤 환경변수로 export → Tcl 스크립트가 env를 읽어 사용합니다.
 
 ```
-JSilicon2/
+JSilicon3/
   run_rtl2gds.csh                  # PDK 선택/검증/환경변수 export
   tech/
     pdk_configs/
@@ -38,7 +38,7 @@ JSilicon2/
 
 ### 3.1 기본 실행 (대화형 PDK 선택)
 ```tcsh
-cd /path/to/JSilicon2
+cd /path/to/JSilicon3
 ./run_rtl2gds.csh
 # 1) gpdk045  2) gpdk090  3) gpdk180 선택
 ```
@@ -51,7 +51,7 @@ setenv PDK_NAME gpdk045   # 또는 gpdk090 / gpdk180
 
 ### 3.3 수동 단계 실행 (디버그용)
 ```tcsh
-cd /path/to/JSilicon2
+cd /path/to/JSilicon3
 source tech/pdk_configs/gpdk045.csh
 # run_rtl2gds.csh와 동일하게 env export 필요 (아래 4절 참고) 후:
 cd work/synthesis
@@ -85,7 +85,7 @@ grep -oE 'cell\("?(BUFX?[0-9A-Z]+|INVX?[0-9A-Z]+|FILL[^"]*)"?\)' tech/lib/<your>
 ```
 
 ## 5. 090 / 180을 실제로 붙이는 절차
-1. PDK에서 **stdcell** 타이밍 .lib와 LEF를 골라 `JSilicon2/tech/lib`, `JSilicon2/tech/lef`에 복사(또는 심볼릭 링크).
+1. PDK에서 **stdcell** 타이밍 .lib와 LEF를 골라 `JSilicon3/tech/lib`, `JSilicon3/tech/lef`에 복사(또는 심볼릭 링크).
    - 예: `tech/lib/gpdk090.lib`, `tech/lef/gpdk090.lef` (config의 `TECH_LIB/TECH_LEF`와 일치시킬 것)
 2. `tech/pdk_configs/gpdk090.csh` (또는 gpdk180.csh)의 `LIB_NAME/DRV_CELL/CTS_* /FILL_CELLS/PWR_NET/GND_NET`를 실제 라이브러리에 맞게 수정.
 3. `constraints/jsilicon_gpdk090.sdc`의 `-library`/`-lib_cell`/`set_operating_conditions`를 `.lib`에 맞게 수정.
