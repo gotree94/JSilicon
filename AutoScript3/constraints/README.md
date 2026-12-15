@@ -30,6 +30,8 @@ SDC는 **"회로가 어떤 환경에서 어떤 속도로 동작해야 하는가"
 
 ## 1. 클럭 정의 (Clock Definition)
 
+![](002.png)
+
 ### 1.1 `create_clock`
 
 ```tcl
@@ -87,6 +89,8 @@ set_output_delay -clock clk -max 4.0 [all_outputs]
 set_output_delay -clock clk -min 1.0 [all_outputs]
 ```
 
+![](001.png)
+
 ### 2.1 입력 지연
 
 - "입력 포트의 데이터는 클럭 엣지 이후 **최대 4.0 ns / 최소 1.0 ns** 에 도착한다"는 뜻입니다. 칩 밖의 회로(전 단 FF + 조합로직 + 보드 지연)가 이미 그만큼 시간을 썼다는 의미입니다.
@@ -124,6 +128,8 @@ if { [sizeof_collection [get_ports rst_n]] > 0 } {
 ---
 
 ## 3. 물리 제약 (Physical / Environment Constraints)
+
+![](003.png)
 
 ### 3.1 `set_driving_cell`
 
