@@ -29,6 +29,24 @@
 
 - 설계/클럭 포트: `CLK` (SDC: `create_clock -name CLK -period 20.0 [get_ports CLK]`)
 - 리셋/false path: `RESETN` 존재 시 `set_false_path -from [get_ports RESETN]` 및 해당 입력 delay 제거
+- SRC(관찰): `team1/src/`에 `FACT_ALU.v, FACT_FSM.v, FACT_INPUT_CTRL.v, FACT_REG.v, FACT_SEG_CTRL.v, FACT_STEP_MOTOR.v, FACT_TIMER.v, FACT_TOP.v` 존재 (RTL 소스 기준).
+
+| 항목 | SRC에서 요구/관찰(요약) | 최종(제약/적용값, SDC 기준) | 의미 |
+|---|---|---|---|
+| 클럭 주기 | RTL 동작 기준 `CLK` 사용(세부 주파수는 상위 제약으로 확정) | `20.0 ns` (50 MHz), `create_clock -name CLK -period 20.0 [get_ports CLK]` | 타깃 동작 주기 |
+| 클럭 uncertainty | — (타이밍 마진은 제약에서 정의) | `0.8 ns` (`set_clock_uncertainty 0.8`) | 지터 + 스큐 마진 |
+| 클럭 transition | — | `0.3 ns` (`set_clock_transition 0.3`) | 이상적(ideal) 클럭 슬루 |
+| 소스 latency | — | `min 0.5 ns / max 1.0 ns` (`-source -min 0.5 -max 1.0`) | 클럭 소스→포트 지연 |
+| 입력 지연 | 외부 입출력 타이밍은 보드/상위 인터페이스 가정에 따름(소스 내 고정 수치 명시보다 제약 중심) | `max 8.0 ns / min 1.0 ns` (`set_input_delay ...`, `CLK/RESETN` 처리) | 외부가 데이터를 내보내는 시간 가정 |
+| 출력 지연 | — | `max 8.0 ns / min 1.0 ns` (`set_output_delay ...`) | 외부가 데이터를 필요로 하는 시간 가정 |
+| 입력 구동 셀 | — | `BUFX1` (library `gscl45nm`) (`set_driving_cell -lib_cell BUFX1`) | 입력 구동 모델 |
+| 출력 부하 | — | `0.05 pF (50 fF)` (`set_load 0.05 [all_outputs]`) | 출력 핀 로드 |
+| max transition | — | `1.0 ns` (`set_max_transition 1.0`) | 설계 전체 슬루 상한 |
+| max fanout | — | `30` (`set_max_fanout 30`) | 팬아웃 상한 |
+| max / min cap | — | `max 1.0 pF / min 0.01 pF` (outputs) | 출력 포트 커패시턴스 범위 |
+| 동작 조건 | — | `TYPICAL (min=max, gscl45nm)` | 동작 코너/조건 |
+| 면적 목표 | — | `set_max_area 0` | 최소 면적 지향 |
+| False path | `RESETN` 비동기 성격(일반적) → 제약에서 제외 | `RESETN` 존재 시 `set_false_path -from [get_ports RESETN]` | 비동기 리셋 경로 제외 |
 
 | 항목 | 값(팀1 실제) | 의미 |
 |---|---|---|
@@ -53,6 +71,24 @@
 
 - 설계/클럭 포트: `CLK`
 - 리셋/false path: `RESETN` 존재 시 false path 및 입력 delay 제거
+- SRC(관찰): `team2/src/`에 `ALU_D.V, B2D.v, CH3_RS232.v, CH3_RS232_TOP.V, Extended_ALU.V, RS232_TOP.V, SEG_DISP_DEC.V` 존재.
+
+| 항목 | SRC에서 요구/관찰(요약) | 최종(제약/적용값, SDC 기준) | 의미 |
+|---|---|---|---|
+| 클럭 주기 | RTL은 `CLK` 기반 동작(상위 타이밍은 제약으로 확정) | `20.0 ns` (50 MHz), `create_clock -name CLK -period 20.0 [get_ports CLK]` | 타깃 동작 주기 |
+| 클럭 uncertainty | — | `0.8 ns` (`set_clock_uncertainty 0.8`) | 지터 + 스큐 마진 |
+| 클럭 transition | — | `0.3 ns` (`set_clock_transition 0.3`) | 이상적(ideal) 클럭 슬루 |
+| 소스 latency | — | `min 0.5 ns / max 1.0 ns` (`-source -min 0.5 -max 1.0`) | 클럭 소스→포트 지연 |
+| 입력 지연 | 외부 인터페이스 타이밍은 제약 값으로 가정 | `max 8.0 ns / min 1.0 ns` (`set_input_delay ...`, `CLK/RESETN` 처리) | 외부 입력 데이터 도착 가정 |
+| 출력 지연 | — | `max 8.0 ns / min 1.0 ns` (`set_output_delay ...`) | 외부가 요구하는 출력 시점 가정 |
+| 입력 구동 셀 | — | `BUFX1` (library `gscl45nm`) | 입력 구동 모델 |
+| 출력 부하 | — | `0.05 pF (50 fF)` (`set_load 0.05`) | 출력 핀 로드 |
+| max transition | — | `1.0 ns` (`set_max_transition 1.0`) | 설계 전체 슬루 상한 |
+| max fanout | — | `30` (`set_max_fanout 30`) | 팬아웃 상한 |
+| max / min cap | — | `max 1.0 pF / min 0.01 pF` (outputs) | 출력 포트 커패시턴스 범위 |
+| 동작 조건 | — | `TYPICAL (min=max, gscl45nm)` | 동작 코너/조건 |
+| 면적 목표 | — | `set_max_area 0` | 최소 면적 지향 |
+| False path | `RESETN` 비동기 성격 → 제약 제외 | `RESETN` 존재 시 `set_false_path -from [get_ports RESETN]` | 비동기 리셋 경로 제외 |
 
 | 항목 | 값(팀2 실제) | 의미 |
 |---|---|---|
@@ -75,9 +111,26 @@
 
 ## team3 — Output_Top (`team3/constraints/output_top.sdc`)
 
-- 설계/클럭 포트: `iCLK` (SDC: `create_clock -name CLK -period 100.0 [get_ports CLK]`)  
-  ※ 주의: SDC 주석/내용상 타깃은 “10 MHz (100.0ns period)”, 포트명은 파일에 `[get_ports CLK]`로 작성됨(실제 RTL 포트명과 불일치 가능성은 별도 확인 필요).
+- 설계/클럭 포트: `iCLK` (SDC 주석상 타깃 10 MHz / 100.0 ns). SDC 파일은 `create_clock -name CLK -period 100.0 [get_ports CLK]`로 작성되어 있어 **포트명 불일치 가능성** 있음(실제 RTL은 `Output_Top.v` 등에서 확인 필요).
 - 리셋/false path: `rstn_i` 존재 시 false path 및 입력 delay 제거
+- SRC(관찰): `team3/src/`에 `ALU2.v, ALUConvRS.v, BCDCONVERTER.v, CH3_RS232.v, CH3_RS232_TOP.v, Converter.v, converter_bit2ascii.v, Converter_TOP.v, Decimal_Digit.v, Output_Top.v` 존재.
+
+| 항목 | SRC에서 요구/관찰(요약) | 최종(제약/적용값, SDC 기준) | 의미 |
+|---|---|---|---|
+| 클럭 주기 | RTL 내 클럭 포트 명칭/동작은 소스 확인 필요(주석상 10 MHz 목표) | `100.0 ns` (10 MHz), `create_clock CLK` 기간 100.0 ns | 타깃 동작 주기 |
+| 클럭 uncertainty | — | `0.8 ns` (`set_clock_uncertainty 0.8`) | 지터 + 스큐 마진 |
+| 클럭 transition | — | `0.3 ns` (`set_clock_transition 0.3`) | 이상적(ideal) 클럭 슬루 |
+| 소스 latency | — | `min 0.5 ns / max 1.0 ns` (`-source -min 0.5 -max 1.0`) | 클럭 소스→포트 지연 |
+| 입력 지연 | 외부 인터페이스는 제약 가정(느린 클럭에 맞춰 여유 큼) | `max 40.0 ns / min 1.0 ns` (`set_input_delay ...`, `CLK/rstn_i` 처리) | 외부 입력 데이터 도착 가정 |
+| 출력 지연 | — | `max 40.0 ns / min 1.0 ns` (`set_output_delay ...`) | 외부가 요구하는 출력 시점 가정 |
+| 입력 구동 셀 | — | `BUFX1` (library `gscl45nm`) | 입력 구동 모델 |
+| 출력 부하 | — | `0.05 pF (50 fF)` (`set_load 0.05`) | 출력 핀 로드 |
+| max transition | — | `1.0 ns` (`set_max_transition 1.0`) | 설계 전체 슬루 상한 |
+| max fanout | — | `30` (`set_max_fanout 30`) | 팬아웃 상한 |
+| max / min cap | — | `max 1.0 pF / min 0.01 pF` (outputs) | 출력 포트 커패시턴스 범위 |
+| 동작 조건 | — | `TYPICAL (min=max, gscl45nm)` | 동작 코너/조건 |
+| 면적 목표 | — | `set_max_area 0` | 최소 면적 지향 |
+| False path | `rstn_i` 비동기 성격 → 제약 제외 | `rstn_i` 존재 시 `set_false_path -from [get_ports rstn_i]` | 비동기 리셋 경로 제외 |
 
 | 항목 | 값(팀3 실제) | 의미 |
 |---|---|---|
@@ -102,6 +155,24 @@
 
 - 설계/클럭 포트: `CLK`
 - 리셋/false path: `RESETN` 존재 시 false path 및 입력 delay 제거
+- SRC(관찰): `team4/src/`에 `WATCH_TEST.v` 존재.
+
+| 항목 | SRC에서 요구/관찰(요약) | 최종(제약/적용값, SDC 기준) | 의미 |
+|---|---|---|---|
+| 클럭 주기 | RTL 단일 파일 기반, `CLK` 입력 사용(타깃 주파수는 제약 확정) | `20.0 ns` (50 MHz), `create_clock CLK` 기간 20.0 ns | 타깃 동작 주기 |
+| 클럭 uncertainty | — | `0.8 ns` (`set_clock_uncertainty 0.8`) | 지터 + 스큐 마진 |
+| 클럭 transition | — | `0.3 ns` (`set_clock_transition 0.3`) | 이상적(ideal) 클럭 슬루 |
+| 소스 latency | — | `min 0.5 ns / max 1.0 ns` (`-source -min 0.5 -max 1.0`) | 클럭 소스→포트 지연 |
+| 입력 지연 | 외부 인터페이스 가정은 제약 값 적용 | `max 8.0 ns / min 1.0 ns` (`set_input_delay ...`, `CLK/RESETN` 처리) | 외부 입력 데이터 도착 가정 |
+| 출력 지연 | — | `max 8.0 ns / min 1.0 ns` (`set_output_delay ...`) | 외부가 요구하는 출력 시점 가정 |
+| 입력 구동 셀 | — | `BUFX1` (library `gscl45nm`) | 입력 구동 모델 |
+| 출력 부하 | — | `0.05 pF (50 fF)` (`set_load 0.05`) | 출력 핀 로드 |
+| max transition | — | `1.0 ns` (`set_max_transition 1.0`) | 설계 전체 슬루 상한 |
+| max fanout | — | `30` (`set_max_fanout 30`) | 팬아웃 상한 |
+| max / min cap | — | `max 1.0 pF / min 0.01 pF` (outputs) | 출력 포트 커패시턴스 범위 |
+| 동작 조건 | — | `TYPICAL (min=max, gscl45nm)` | 동작 코너/조건 |
+| 면적 목표 | — | `set_max_area 0` | 최소 면적 지향 |
+| False path | `RESETN` 비동기 성격 → 제약 제외 | `RESETN` 존재 시 `set_false_path -from [get_ports RESETN]` | 비동기 리셋 경로 제외 |
 
 | 항목 | 값(팀4 실제) | 의미 |
 |---|---|---|
@@ -126,6 +197,24 @@
 
 - 설계/클럭 포트: `CLK`
 - 리셋/false path: `RESETN` 존재 시 false path 및 입력 delay 제거
+- SRC(관찰): `team5/src/`에 `bam.v` 존재.
+
+| 항목 | SRC에서 요구/관찰(요약) | 최종(제약/적용값, SDC 기준) | 의미 |
+|---|---|---|---|
+| 클럭 주기 | RTL 단일 모듈 기준 `CLK` 동작(목표 주파수는 제약 확정) | `20.0 ns` (50 MHz), `create_clock CLK` 기간 20.0 ns | 타깃 동작 주기 |
+| 클럭 uncertainty | — | `0.8 ns` (`set_clock_uncertainty 0.8`) | 지터 + 스큐 마진 |
+| 클럭 transition | — | `0.3 ns` (`set_clock_transition 0.3`) | 이상적(ideal) 클럭 슬루 |
+| 소스 latency | — | `min 0.5 ns / max 1.0 ns` (`-source -min 0.5 -max 1.0`) | 클럭 소스→포트 지연 |
+| 입력 지연 | 외부 인터페이스 가정은 제약 값 적용 | `max 8.0 ns / min 1.0 ns` (`set_input_delay ...`, `CLK/RESETN` 처리) | 외부 입력 데이터 도착 가정 |
+| 출력 지연 | — | `max 8.0 ns / min 1.0 ns` (`set_output_delay ...`) | 외부가 요구하는 출력 시점 가정 |
+| 입력 구동 셀 | — | `BUFX1` (library `gscl45nm`) | 입력 구동 모델 |
+| 출력 부하 | — | `0.05 pF (50 fF)` (`set_load 0.05`) | 출력 핀 로드 |
+| max transition | — | `1.0 ns` (`set_max_transition 1.0`) | 설계 전체 슬루 상한 |
+| max fanout | — | `30` (`set_max_fanout 30`) | 팬아웃 상한 |
+| max / min cap | — | `max 1.0 pF / min 0.01 pF` (outputs) | 출력 포트 커패시턴스 범위 |
+| 동작 조건 | — | `TYPICAL (min=max, gscl45nm)` | 동작 코너/조건 |
+| 면적 목표 | — | `set_max_area 0` | 최소 면적 지향 |
+| False path | `RESETN` 비동기 성격 → 제약 제외 | `RESETN` 존재 시 `set_false_path -from [get_ports RESETN]` | 비동기 리셋 경로 제외 |
 
 | 항목 | 값(팀5 실제) | 의미 |
 |---|---|---|
@@ -150,6 +239,24 @@
 
 - 설계/클럭 포트: `CLK`
 - 리셋/false path: `RESETN` 존재 시 false path 및 입력 delay 제거
+- SRC(관찰): `team6/src/`에 `buzzer.v, DOOR_LOCK.v, lcd.v, pw_compare.v, pw_input.v` 존재.
+
+| 항목 | SRC에서 요구/관찰(요약) | 최종(제약/적용값, SDC 기준) | 의미 |
+|---|---|---|---|
+| 클럭 주기 | RTL 다중 모듈 구성, `CLK` 기준 동작(목표 주파수는 제약 확정) | `20.0 ns` (50 MHz), `create_clock CLK` 기간 20.0 ns | 타깃 동작 주기 |
+| 클럭 uncertainty | — | `0.8 ns` (`set_clock_uncertainty 0.8`) | 지터 + 스큐 마진 |
+| 클럭 transition | — | `0.3 ns` (`set_clock_transition 0.3`) | 이상적(ideal) 클럭 슬루 |
+| 소스 latency | — | `min 0.5 ns / max 1.0 ns` (`-source -min 0.5 -max 1.0`) | 클럭 소스→포트 지연 |
+| 입력 지연 | 외부 인터페이스 가정은 제약 값 적용 | `max 8.0 ns / min 1.0 ns` (`set_input_delay ...`, `CLK/RESETN` 처리) | 외부 입력 데이터 도착 가정 |
+| 출력 지연 | — | `max 8.0 ns / min 1.0 ns` (`set_output_delay ...`) | 외부가 요구하는 출력 시점 가정 |
+| 입력 구동 셀 | — | `BUFX1` (library `gscl45nm`) | 입력 구동 모델 |
+| 출력 부하 | — | `0.05 pF (50 fF)` (`set_load 0.05`) | 출력 핀 로드 |
+| max transition | — | `1.0 ns` (`set_max_transition 1.0`) | 설계 전체 슬루 상한 |
+| max fanout | — | `30` (`set_max_fanout 30`) | 팬아웃 상한 |
+| max / min cap | — | `max 1.0 pF / min 0.01 pF` (outputs) | 출력 포트 커패시턴스 범위 |
+| 동작 조건 | — | `TYPICAL (min=max, gscl45nm)` | 동작 코너/조건 |
+| 면적 목표 | — | `set_max_area 0` | 최소 면적 지향 |
+| False path | `RESETN` 비동기 성격 → 제약 제외 | `RESETN` 존재 시 `set_false_path -from [get_ports RESETN]` | 비동기 리셋 경로 제외 |
 
 | 항목 | 값(팀6 실제) | 의미 |
 |---|---|---|
