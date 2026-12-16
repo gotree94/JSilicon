@@ -1,99 +1,96 @@
-# AutoScript -> team1~team6 ?? ? ?? ???
+# AutoScript -> team1~team6 포팅 시 수정 포인트
 
-?? ???: `C:\Users\user\Desktop\cadence_step1\AutoScript`
-??: `C:\Users\user\Desktop\cadence_step1\team1` ~ `team6`
+- 기준: `C:\Users\user\Desktop\cadence_step1\AutoScript`
+- 대상: `C:\Users\user\Desktop\cadence_step1\team1` ~ `team6`
 
-## 1. ?? ?? ??? (?? ??)
+## 1. 공통 수정 포인트
 
-### 1) `tech/` 
-- AutoScript? `tech/`? ??? ??. (FreePDK45 `gscl45nm.lib/.lef`, GDS map ??)
-- ?? ?? ??.
+### 1) `tech/`
+- AutoScript의 `tech/`를 그대로 복사 (FreePDK45 `gscl45nm.lib/.lef`, GDS map 포함).
+- 내용 수정 없음.
 
-### 2) `constraints/` (??: `AutoScript/constraints/jsilicon.sdc`)
-- ??? ??: `jsilicon.sdc` -> `<top>.sdc` (?: `fact_top.sdc`).
-- ?? ?? ??:
-  - `create_clock -name clk -period 10.0 [get_ports clk]` -> ?? ?? ???/??.
-  - `get_clocks clk` / `clk` ??? ?? ????? ??.
-- I/O delay ?? (40% ?? ?? ? `max = period * 0.4`):
+### 2) `constraints/` (기준: `AutoScript/constraints/jsilicon.sdc`)
+- 파일명: `jsilicon.sdc` -> `<top>.sdc` (예: `fact_top.sdc`).
+- 클럭 정의:
+  - `create_clock -name clk -period 10.0 [get_ports clk]` -> 실제 클럭 포트명/주기.
+  - `get_clocks clk` 참조도 동일한 클럭명으로 변경.
+- I/O delay (AutoScript 규칙: 주기의 40% 유지):
   - `set_input_delay  -clock <CLK> -max <0.4*period> ...`
   - `set_output_delay -clock <CLK> -max <0.4*period> ...`
-- ??/?? ?? ??? ??:
-  - `remove_input_delay/remove_output_delay [get_ports clk]` -> ?? ?? ??.
-  - `rst_n` -> ?? async reset ??? (`remove_input_delay`, `set_false_path -from`).
-- ???(uncertainty/transition/driving_cell/load/DRC/operating_conditions/max_area) ? ???? ?? ??(?? ??? ?? ??).
+- 클럭/리셋 포트명:
+  - `remove_input_delay/remove_output_delay [get_ports clk]` -> 실제 클럭 포트.
+  - `rst_n` -> 실제 async reset 포트명 (`remove_input_delay`, `set_false_path -from`).
+- 나머지(uncertainty/transition/driving_cell/load/DRC/operating_conditions/max_area)는 동일 유지 가능(설계 특성에 따라 조정).
 
 ### 3) `scripts/genus/synthesis.tcl`
-- ????: `JSilicon`/`tt_um_Jsilicon` -> `<TOP>`.
-- RTL ?? ??:
-  - `set rtl_files { ... }` ? `read_hdl -sv { ... }`? ?? ? `src/` ?? ????? ??.
-  - ?? ?? ?? ??/??? ???? ??(?? ?? ?? ??).
-- `elaborate <TOP>`? top ?? ??.
-- SDC ??: `constraints/jsilicon.sdc` -> `constraints/<top>.sdc`.
-- fallback ??: `create_clock -name clk -period 10.0 ...` -> ?? ??/??.
-- ?? ??? ??: `tt_um_Jsilicon_synth.v/sdc/sdf/db` -> `<TOP>_synth.*`.
+- 디자인명: `JSilicon`/`tt_um_Jsilicon` -> `<TOP>`.
+- RTL 목록: `set rtl_files { ... }` 및 `read_hdl -sv { ... }`를 해당 팀 `src/` 실제 파일로 교체.
+- `elaborate <TOP>`로 top 모듈 변경.
+- SDC 경로: `constraints/jsilicon.sdc` -> `constraints/<top>.sdc`.
+- fallback 클럭: `create_clock -name clk -period 10.0 ...` -> 실제 클럭/주기.
+- 출력명: `tt_um_Jsilicon_synth.v/sdc/sdf/db` -> `<TOP>_synth.*`.
 
 ### 4) `scripts/innovus/mmmc.tcl`
-- ?? SDC ??: `work/synthesis/tt_um_Jsilicon_synth.sdc` -> `work/synthesis/<TOP>_synth.sdc`.
+- 합성 SDC 입력: `work/synthesis/tt_um_Jsilicon_synth.sdc` -> `work/synthesis/<TOP>_synth.sdc`.
 
 ### 5) `scripts/innovus/pnr_flow.tcl`
 - `set DESIGN_NAME "tt_um_Jsilicon"` -> `"<TOP>"`.
-- init/netlist ??: `${DESIGN_NAME}_synth.v` (DESIGN_NAME ???? ?? ??).
-- enc ??????: `jsilicon_placed.enc / jsilicon_cts.enc / jsilicon_final.enc` -> `<top>_placed/_cts/_final.enc`.
-- DEF/?? netlist ??: `${DESIGN_NAME}.def`, `${DESIGN_NAME}_final.v` (?? ??).
+- netlist 입력: `${DESIGN_NAME}_synth.v` (DESIGN_NAME 변경으로 자동 반영).
+- enc 체크포인트: `jsilicon_placed.enc / jsilicon_cts.enc / jsilicon_final.enc` -> `<top>_placed/_cts/_final.enc`.
+- DEF/최종 netlist: `${DESIGN_NAME}.def`, `${DESIGN_NAME}_final.v`.
 
 ### 6) `scripts/innovus/generate_gds.tcl`
 - `set DESIGN_NAME "tt_um_Jsilicon"` -> `"<TOP>"`.
-- restore ??: `jsilicon_final.enc.dat` -> `<top>_final.enc.dat`.
-- SPEF/SDF/GDS ???: `tt_um_Jsilicon.spef/.sdf/.gds` -> `<TOP>.spef/.sdf/.gds`.
+- restore 대상: `jsilicon_final.enc.dat` -> `<top>_final.enc.dat`.
+- 출력명: `tt_um_Jsilicon.spef/.sdf/.gds` -> `<TOP>.spef/.sdf/.gds`.
 
 ### 7) `create_scripts.py`
-- ??? ??: `DESIGN`, `CLK`, `RESET`, `PERIOD`, `RTL_FILES` (??).
-- ???? SDC/????/???/enc? ??? ? ?? ???? ????.
-- (team1? ?? ??? ????? ??, team2~6? ?? ??? ?? ???? + ?? ??? TCL/SDC ??)
+- 설정값 변경: `DESIGN`, `CLK`, `RESET`, `PERIOD`, `RTL_FILES`.
+- 생성되는 SDC/스크립트/출력명/enc명 규칙을 위 공통 포인트와 일치시킴.
+- team1은 전체 재생성 스크립트로 구성, team2~6은 구조 확인용 최소 스크립트 + 사전 생성된 TCL/SDC 사용.
 
 ### 8) `run_rtl2gds.csh`
-- `DESIGN_NAME` ? ?? ??? ??.
-- RTL ?? ?? ??(`src/<file>`)? ? ?? RTL? ??.
-- ?? ??? ??? ??:
+- `DESIGN_NAME`/배너 문자열 변경.
+- RTL 존재 검사 목록(`src/<file>`)을 팀 실제 RTL로 교체.
+- 기대 산출물 검사명 변경:
   - `tt_um_Jsilicon_synth.v` -> `<TOP>_synth.v`
   - `tt_um_Jsilicon.def` -> `<TOP>.def`
   - `tt_um_Jsilicon.gds` -> `<TOP>.gds`
-- ??/???/???? ??? AutoScript? ?? ??.
 
-### 9) ?? ? ??? ?? (??)
-- AutoScript?? ???? ?? ???? ?? ?? ??:
-  - `scripts/genus/.cadence`, `collectGenusLibrary.log`, `fv/`, `.rs_*.tstamp` ?
-  - `scripts/innovus/jsilicon_final*`, `timingReports/`, `power.rpt`, `pvsUI_ipvs.log`, `.metrics`, `run_drc.tcl`, `run_lvs.tcl` (jsilicon ?? ??)
-- `constraints/jsilicon.sdc` ??? ?? ??? ??/??? ??.
+### 9) 잔여물 정리
+- AutoScript 복사 후 불필요/오염 파일 제거:
+  - `scripts/genus/.cadence`, `collectGenusLibrary.log`, `fv/`, `.rs_*.tstamp` 등
+  - `scripts/innovus/jsilicon_final*`, `timingReports/`, `power.rpt`, `pvsUI_ipvs.log`, `.metrics`, `run_drc.tcl`, `run_lvs.tcl` (jsilicon 참조 포함)
+- `constraints/jsilicon.sdc` 원본이 남지 않도록 확인.
 
-## 2. ?? ?? ?
+## 2. 팀별 적용 값
 
-| ? | Top (`DESIGN_NAME`) | CLK | Reset (async, active-low) | Period / Freq | SDC | RTL (?? ??) |
+| 팀 | Top (`DESIGN_NAME`) | CLK | Reset (async, active-low) | Period / Freq | SDC | RTL (합성 입력) |
 |---|---|---|---|---:|---|---|
-| team1 | `FACT_TOP` | `CLK` | `RESETN` | 20.0ns / 50MHz (`CLK_FREQ_HZ=50_000_000`) | `constraints/fact_top.sdc` | `FACT_ALU.v FACT_FSM.v FACT_INPUT_CTRL.v FACT_REG.v FACT_SEG_CTRL.v FACT_STEP_MOTOR.v FACT_TIMER.v FACT_TOP.v` |
+| team1 | `FACT_TOP` | `CLK` | `RESETN` | 20.0ns / 50MHz | `constraints/fact_top.sdc` | `FACT_ALU.v FACT_FSM.v FACT_INPUT_CTRL.v FACT_REG.v FACT_SEG_CTRL.v FACT_STEP_MOTOR.v FACT_TIMER.v FACT_TOP.v` |
 | team2 | `Extended_ALU` | `CLK` | `RESETN` | 20.0ns / 50MHz | `constraints/extended_alu.sdc` | `ALU_D.V B2D.v CH3_RS232.v CH3_RS232_TOP.V Extended_ALU.V SEG_DISP_DEC.V` |
-| team3 | `Output_Top` | `CLK` | `rstn_i` | 100.0ns / 10MHz (?? ??: `10MHz / 115200`) | `constraints/output_top.sdc` | `BCDCONVERTER.v Decimal_Digit.v converter_bit2ascii.v Output_Top.v` |
-| team4 | `WATCH_TEST` | `CLK` | `RESETN` | 20.0ns / 50MHz | `constraints/watch_test.sdc` | `WATCH_TEST.v` (?? ?? ? ?? ?? ??) |
+| team3 | `Output_Top` | `CLK` | `rstn_i` | 100.0ns / 10MHz (코드 주석: `10MHz / 115200`) | `constraints/output_top.sdc` | `BCDCONVERTER.v Decimal_Digit.v converter_bit2ascii.v Output_Top.v` |
+| team4 | `WATCH_TEST` | `CLK` | `RESETN` | 20.0ns / 50MHz | `constraints/watch_test.sdc` | `WATCH_TEST.v` (단일 파일 내 다수 모듈 포함) |
 | team5 | `bam` | `CLK` | `RESETN` | 20.0ns / 50MHz | `constraints/bam.sdc` | `bam.v` |
 | team6 | `DOOR_LOCK` | `CLK` | `RESETN` | 20.0ns / 50MHz | `constraints/door_lock.sdc` | `buzzer.v lcd.v pw_compare.v pw_input.v DOOR_LOCK.v` |
 
-## 3. ?? ??/?? ???
+## 3. 팀별 확인/주의 포인트
 
-- **team2**: `RS232_TOP.V`? `CH3_RS232_TOP.V`? ?? ???(`CH3_RS232_TOP`) ?? ????, top(`Extended_ALU`)? `CH3_RS232_TOP`? ??????. ?? RTL ???? `RS232_TOP.V` ??.
-- **team3**: `src/`? `ALUConvRS.v`, `CH3_RS232_TOP.v`, `Converter_TOP.v`, `ALU2.v` ? ?? ?? ??? ??. ??? `Output_Top.v`? ????? `Decimal_Digit`/`converter_bit2ascii`? ??????? self-contained top??? `Output_Top` ???? ???. ??? top? `ALUConvRS`/?? ???? RTL ???top??? ?? ??? ??.
-- **team3 ??**: SDC? ?? ??? 10MHz ??(100ns)?? ??. ?? ??/?? ??? ??? period/IO delay ??? ??.
-- **team4**: `WATCH_TEST.v` ? ??? ?? ??? ?? ???. top? `WATCH_TEST`; ?? ??? 1?? ??.
-- **?? ??**: ?? active-low ??? ???? ???? `remove_input_delay` + `set_false_path -from [get_ports <RESET>]` ??. ?? ???? false path ??/?? ??.
-- **SDC I/O delay**: AutoScript ??(??? 40%)? ??? ?? period? ?? ???(20ns->8ns, 100ns->40ns).
-- **??? ??(?? ?? ??)**: Genus/Innovus ?? ???P&R?GDS ?, ?? ??/??? ??/DRC. ? ??? ????/??/?? ?? ??? ???? ??.
+- **team2**: `RS232_TOP.V`는 `CH3_RS232_TOP.V`와 동일 모듈명(`CH3_RS232_TOP`) 중복 정의. top(`Extended_ALU`)이 `CH3_RS232_TOP`를 인스턴스화하므로 합성 RTL 목록에서 `RS232_TOP.V` 제외.
+- **team3**: `src/`에 `ALUConvRS.v`, `CH3_RS232_TOP.v`, `Converter_TOP.v`, `ALU2.v` 등 별도 설계가 공존. 제공된 `Output_Top.v`가 `Decimal_Digit`/`converter_bit2ascii`를 직접 인스턴스화하는 self-contained top이라 `Output_Top` 기준으로 구성. 의도한 top이 다르면 RTL 목록/포트/제약 재확인 필요.
+- **team3 클럭**: SDC는 코드 주석의 10MHz 기준(100ns). 실제 보드 클럭이 다르면 period/I/O delay 재조정 필요.
+- **team4**: `WATCH_TEST.v` 한 파일에 하위 모듈이 함께 정의됨(top=`WATCH_TEST`).
+- **리셋 극성**: 모두 active-low 비동기 리셋으로 판단되어 `remove_input_delay` + `set_false_path -from [get_ports <RESET>]` 적용. 동기 리셋이면 false path 제거/수정 필요.
+- **SDC I/O delay**: AutoScript 규칙(주기의 40%) 유지(20ns -> 8ns, 100ns -> 40ns).
+- **미검증**: Genus/Innovus 실제 합성·P&R·GDS 실행, 포트/타이밍/DRC는 실행 환경에서 확인 필요.
 
-## 4. ?? ?? ?? (?? ??)
+## 4. 빠른 점검 명령
 
 ```powershell
-# jsilicon ?? ?? ??
+# jsilicon 잔여 참조 확인
 Select-String -Path team*\scripts\**\*.tcl,team*\run_rtl2gds.csh,team*\constraints\*.sdc -Pattern "jsilicon|tt_um|JSilicon"
 
-# ?? top/?? ??
+# 팀별 top/클럭 확인
 Select-String -Path team*\constraints\*.sdc -Pattern "create_clock"
 Select-String -Path team*\scripts\genus\synthesis.tcl -Pattern "elaborate "
 ```
