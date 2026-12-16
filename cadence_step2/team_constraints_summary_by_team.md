@@ -48,7 +48,7 @@
 | 면적 목표 | — | `set_max_area 0` | 최소 면적 지향 |
 | False path | `RESETN` 비동기 성격(일반적) → 제약에서 제외 | `RESETN` 존재 시 `set_false_path -from [get_ports RESETN]` | 비동기 리셋 경로 제외 |
 
-| 항목 | 값(팀1 실제) | 의미 |
+| 항목 | 값(팀1 실제, SDC) | 의미 |
 |---|---|---|
 | 클럭 주기 | `20.0 ns` (50 MHz) | `create_clock CLK` 주기 20.0 ns |
 | 클럭 uncertainty | `0.8 ns` | 지터 + 스큐 마진 (`set_clock_uncertainty 0.8`) |
@@ -64,6 +64,21 @@
 | 동작 조건 | `TYPICAL (min=max, library gscl45nm)` | `set_operating_conditions -min TYPICAL -max TYPICAL -min_library gscl45nm -max_library gscl45nm` |
 | 면적 목표 | `set_max_area 0` | 가능한 한 최소 면적 목표 (`set_max_area 0`) |
 | False path | `RESETN`에서 출발하는 경로(존재 시) | `set_false_path -from [get_ports RESETN]` (RESETN 포트가 있을 때) |
+
+### `team1/logs`, `team1/reports`, `team1/results`로 “SDC 제약 vs 최종 결과” 확인 방법(근거 파일)
+아래는 해당 폴더에서 **어떤 파일을 열어 무엇을 대조**할 수 있는지 정리한 것(팀1 기준).
+
+| 확인하려는 SDC/제약 항목 | 주로 볼 파일(팀1) | 확인 내용(발췌 예시/방법) |
+|---|---|---|
+| 클럭 정의/타이밍 요약(Setup/Hold 관점) | `reports/pnr/timing_setup.rpt`, `reports/pnr/timing_hold.rpt`, `reports/pnr/timing_summary.rpt`, `reports/final/timing_summary.rpt` | 외부 delay/uncertainty/phase 반영된 required/arrival/slack, 경로 예시. 팀1 발췌: setup 예시 다수 **MET**(예: `LED[5]` Slack ~9.535ns), hold 예시 다수 **VIOLATED**(예: `U_FACT_TIMER/debounce_count_reg[14]/D` Slack **-0.806ns**, `heartbeat_count_reg[31]/D` **-0.804ns**). |
+| 전체 제약 위반 요약(Setup/Hold/transition/cap/skew 등) | `reports/pnr/violations.rpt` | `max_delay/setup`: No paths, `clock_period`: No paths, `skew`: No paths, `pulse_width`: No violating Checks, `max_transition`: No Violations. `max_capacitance`: 여러 핀 **Slack < 0** 목록(예: `reset_sync_reg[1]/Q` Required 0.000 Actual 0.133 Slack **-0.133** 등 다수). **min capacitance(0.01pF) 전용 표기가 따로 없으면** 해당 rpt 표 형식으로 간접 확인 필요(위반 항목 존재 여부는 rpt 검색). |
+| 합성/배치-배선 후 요약(인스턴스, 진행 상태) | `reports/synthesis/summary.rpt`, `reports/synthesis/qor.rpt`, `reports/pnr/summary.rpt`, `reports/final/summary.rpt` | 구현 규모/상태(팀1 `final/summary.rpt` 발췌: Routed, `# Instances: 1392`). |
+| 면적/전력(간접 참고) | `reports/synthesis/area.rpt,power.rpt`, `reports/pnr/area_final.rpt,power_final.rpt`, `reports/final/area.rpt,power.rpt` | `set_max_area 0`은 “목표/제약 의도”이며, 실제 면적 수치는 위 rpt에 기록(수치 상세는 파일별 확인). |
+| DRC/LVS/GDS 결과(물리 검증) | `logs/drc.log`, `logs/lvs.log`, `logs/gds.log`, `reports/drc/*.rpt`, `results/lvs/lvs_summary.rpt`, `results/lvs/connectivity.rpt`, `results/gds/FACT_TOP.gds` | SDC 타이밍/드라이브/부하 제약의 “직접 통과/실패 숫자”라기보다 물리 검증 결과. 팀1 예: `results/lvs/lvs_summary.rpt` 존재(내용 확인 필요), DRC rpt 다수 존재. |
+| SDF/넷리스트/DEF 등 산출물(교차 확인용) | `results/extraction/FACT_TOP.sdf`, `results/netlist/*.v`, `results/def/FACT_TOP.def`, `results/timing/FACT_TOP_synth.sdf` | 타이밍 백어노테이션/최종 넷리스트·배치 정보로 제약 반영 흔적 추적 가능(직접 “제약값 표기”라기보다 검증 입력물). |
+| 플로우 진행 로그 | `logs/flow_summary.log`, `logs/synthesis.log`, `logs/pnr.log` | 단계별 실행/경고/에러 이력(제약 적용 과정 이슈 확인). |
+
+> 요약(팀1, 위 발췌 기준): **Setup(외부 지연 기준 경로 예시)은 MET 여유 존재**로 보이나, **Hold 위반이 reports/pnr/timing_hold.rpt에 다수 관찰**됨(예: 수 nsec 단위 음수 slack). **max_transition 위반 없음**, **max_capacitance 위반 다수**(violations.rpt). `max_delay/setup`, `clock_period`, `skew`, `pulse_width`는 violations.rpt상 위반 없음으로 기재. DRC/LVS/GDS는 파일은 있으나 “통과/실패 최종 판정 문구”는 해당 로그/rpt를 열어 별도 확인 필요.
 
 ---
 
