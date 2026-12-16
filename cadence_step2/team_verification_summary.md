@@ -1,7 +1,7 @@
 # cadence_step2 팀별 제약 요구사항 대비 최종 결과 검증 요약
 
 ## 1) 문서 목적
-- 대상 루트: `C:\Users\Administrator\Desktop\cadence_step2\cadence_step2`
+- 대상 루트: `cadence_step2`
 - 목표: `team1`~`team6` 각 제약(SDC) 요구 사양을 기준으로, `logs/reports/results` 산출물을 어떻게 확인/검증할지 방법을 정리하고, 현재 확인된 범위에서 **최종 결과 만족 여부(요약)**를 기록한다.
 
 ## 2) 검증 방법(체크리스트 / 절차)
