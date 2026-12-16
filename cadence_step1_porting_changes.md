@@ -1,7 +1,7 @@
 # AutoScript -> team1~team6 포팅 시 수정 포인트
 
-- 기준: `C:\Users\user\Desktop\cadence_step1\AutoScript`
-- 대상: `C:\Users\user\Desktop\cadence_step1\team1` ~ `team6`
+- 기준: `AutoScript`
+- 대상: `team1` ~ `team6`
 
 ## 1. 공통 수정 포인트
 
