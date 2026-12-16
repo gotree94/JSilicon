@@ -213,7 +213,7 @@ source ~/.cshrc
 ## 3. 프로젝트 생성 및 Auto Script 실행
 
 ```
-makedir JSilicon2
+mkdir JSilicon2
 cp AutoScrupt.tar JSilicon2
 cd JSilicon2
 tar -xvf AutoScrupt.tar
