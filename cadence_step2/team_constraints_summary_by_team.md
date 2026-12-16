@@ -105,7 +105,7 @@
 | 면적 목표 | — | `set_max_area 0` | 최소 면적 지향 |
 | False path | `RESETN` 비동기 성격 → 제약 제외 | `RESETN` 존재 시 `set_false_path -from [get_ports RESETN]` | 비동기 리셋 경로 제외 |
 
-| 항목 | 값(팀2 실제) | 의미 |
+| 항목 | 값(팀2 실제, SDC) | 의미 |
 |---|---|---|
 | 클럭 주기 | `20.0 ns` (50 MHz) | `create_clock CLK` 주기 20.0 ns |
 | 클럭 uncertainty | `0.8 ns` | 지터 + 스큐 마진 (`set_clock_uncertainty 0.8`) |
@@ -121,6 +121,18 @@
 | 동작 조건 | `TYPICAL (min=max, library gscl45nm)` | `set_operating_conditions -min TYPICAL -max TYPICAL` |
 | 면적 목표 | `set_max_area 0` | 가능한 한 최소 면적 목표 (`set_max_area 0`) |
 | False path | `RESETN`에서 출발하는 경로(존재 시) | `set_false_path -from [get_ports RESETN]` |
+
+### `team2/logs`, `team2/reports`, `team2/results`로 “SDC 제약 vs 최종 결과” 확인 방법(근거 파일)
+| 확인 항목 | 주로 볼 파일(팀2) | 확인 내용(발췌 예시/방법) |
+|---|---|---|
+| Setup/Hold/타이밍 요약 | `reports/pnr/timing_setup.rpt`, `reports/pnr/timing_hold.rpt`, `reports/pnr/timing_summary.rpt`, `reports/final/timing_summary.rpt` | required/arrival/slack. 팀2 발췌: setup 예시 `Z[3]` **MET**, Slack **1.767ns** (외부 지연/불확실성 반영). hold 예시 `d/U_RS_232/CNT_TX_BIT_RATE_reg[5]/D` **VIOLATED**, Slack **-0.952ns**. |
+| 제약 위반 종합 | `reports/pnr/violations.rpt` | `max_delay/setup`, `clock_period`, `skew`, `pulse_width`, `max_transition`: 위반 없음 기재. `max_capacitance` 위반 다수(파일 내 목록) — 상세는 rpt 확인. |
+| 요약/규모 | `reports/synthesis/*`, `reports/pnr/summary.rpt`, `reports/final/summary.rpt` | `final/summary.rpt` 발췌: Routed, Design **Extended_ALU**, **# Instances 1272**. |
+| 면적/전력 | `reports/*/area*.rpt`, `power*.rpt` | 수치 상세는 파일 확인. |
+| 물리 검증 | `logs/drc.log,lvs.log,gds.log`, `reports/drc/*`, `results/lvs/*`, `results/gds/*` | DRC/LVS/GDS 결과(팀1과 동일 방식). |
+| 산출물 | `results/netlist/*`, `results/def/*`, `results/extraction/*.sdf` 등 | 타이밍/넷리스트 교차 확인. |
+
+> 팀2 발췌 요약: setup 경로 예시 **MET**(여유 작게 양수), hold 경로 예시 **VIOLATED**(음수 slack), violations상 setup/clock_period/skew/pulse_width/max_transition 위반 없음·**max_cap 위반 다수** 관찰.
 
 ---
 
@@ -147,7 +159,7 @@
 | 면적 목표 | — | `set_max_area 0` | 최소 면적 지향 |
 | False path | `rstn_i` 비동기 성격 → 제약 제외 | `rstn_i` 존재 시 `set_false_path -from [get_ports rstn_i]` | 비동기 리셋 경로 제외 |
 
-| 항목 | 값(팀3 실제) | 의미 |
+| 항목 | 값(팀3 실제, SDC) | 의미 |
 |---|---|---|
 | 클럭 주기 | `100.0 ns` (10 MHz) | `create_clock CLK` 주기 100.0 ns |
 | 클럭 uncertainty | `0.8 ns` | 지터 + 스큐 마진 (`set_clock_uncertainty 0.8`) |
@@ -163,6 +175,16 @@
 | 동작 조건 | `TYPICAL (min=max, library gscl45nm)` | `set_operating_conditions -min TYPICAL -max TYPICAL` |
 | 면적 목표 | `set_max_area 0` | 가능한 한 최소 면적 목표 (`set_max_area 0`) |
 | False path | `rstn_i`에서 출발하는 경로(존재 시) | `set_false_path -from [get_ports rstn_i]` |
+
+### `team3/logs`, `team3/reports`, `team3/results`로 “SDC 제약 vs 최종 결과” 확인 방법(근거 파일)
+| 확인 항목 | 주로 볼 파일(팀3) | 확인 내용(발췌 예시/방법) |
+|---|---|---|
+| Setup/Hold/타이밍 요약 | `reports/pnr/timing_setup.rpt`, `timing_hold.rpt`, `timing_summary.rpt`, `reports/final/timing_summary.rpt` | 팀3 발췌: setup 예시 `SEL_reg[1]/D` 관련 경로 **MET**, Slack **53.835ns** (긴 주기 100ns 반영). hold 예시 `CNT_CLK_reg[2]/D` **VIOLATED**, Slack **-0.776ns**. |
+| 제약 위반 종합 | `reports/pnr/violations.rpt` | `max_delay/setup`, `clock_period`, `skew`, `pulse_width`, `max_transition`: 위반 없음 기재. `max_capacitance` 위반 다수(파일 확인). |
+| 요약/규모 | `reports/final/summary.rpt` 등 | `final/summary.rpt` 발췌: Routed, Design **Output_Top**, **# Instances 543**. |
+| 면적/전력, 물리검증, 산출물 | 팀1/2와 동일 범주(`reports/*`, `logs/*`, `results/*`) | SDF/넷리스트/DEF/GDS/LVS/DRC로 교차 확인. |
+
+> 팀3 발췌 요약: setup 여유 매우 큼(MET), hold 일부 **VIOLATED**(음수 slack), violations상 setup 계열·clock_period·skew·pulse_width·max_transition 위반 없음·**max_cap 위반 다수**.
 
 ---
 
@@ -189,7 +211,7 @@
 | 면적 목표 | — | `set_max_area 0` | 최소 면적 지향 |
 | False path | `RESETN` 비동기 성격 → 제약 제외 | `RESETN` 존재 시 `set_false_path -from [get_ports RESETN]` | 비동기 리셋 경로 제외 |
 
-| 항목 | 값(팀4 실제) | 의미 |
+| 항목 | 값(팀4 실제, SDC) | 의미 |
 |---|---|---|
 | 클럭 주기 | `20.0 ns` (50 MHz) | `create_clock CLK` 주기 20.0 ns |
 | 클럭 uncertainty | `0.8 ns` | 지터 + 스큐 마진 (`set_clock_uncertainty 0.8`) |
@@ -205,6 +227,16 @@
 | 동작 조건 | `TYPICAL (min=max, library gscl45nm)` | `set_operating_conditions -min TYPICAL -max TYPICAL` |
 | 면적 목표 | `set_max_area 0` | 가능한 한 최소 면적 목표 (`set_max_area 0`) |
 | False path | `RESETN`에서 출발하는 경로(존재 시) | `set_false_path -from [get_ports RESETN]` |
+
+### `team4/logs`, `team4/reports`, `team4/results`로 “SDC 제약 vs 최종 결과” 확인 방법(근거 파일)
+| 확인 항목 | 주로 볼 파일(팀4) | 확인 내용(발췌 예시/방법) |
+|---|---|---|
+| Setup/Hold/타이밍 요약 | `reports/pnr/timing_setup.rpt`, `timing_hold.rpt`, `reports/final/timing_summary.rpt` 등 | 팀4 발췌: setup 예시 `U_DISPLAY/SEG_DATA_reg[4]/D` 관련 **MET**, Slack **1.604ns**. hold 예시 `U_STOPWATCH/SW_HOUR_reg[0]/D` **VIOLATED**, Slack **-0.996ns**. |
+| 제약 위반 종합 | `reports/pnr/violations.rpt` | `max_delay/setup`, `clock_period`, `skew`, `pulse_width`: 위반 없음 기재. `max_transition`, `max_capacitance` 등은 파일 하단/전체에서 확인(요약 발췌 범위 밖이면 rpt 전체 검색). |
+| 요약/규모 | `reports/final/summary.rpt` | Routed, Design **WATCH_TEST**, **# Instances 3561**. |
+| 면적/전력, 물리검증, 산출물 | `reports/*`, `logs/*`, `results/*` | 팀1~3과 동일 절차로 DRC/LVS/GDS/SDF/넷리스트 확인. |
+
+> 팀4 발췌 요약: setup 예시 **MET**(여유 소폭), hold 예시 **VIOLATED**(음수 slack). UDPATE(update) 관점: “SDC 수치” 자체는 제약 파일이 기준이고, **최종 구현 타이밍 적합성**은 `timing_*.rpt`/`violations.rpt`로 확인(hold 위반 존재).
 
 ---
 
@@ -231,7 +263,7 @@
 | 면적 목표 | — | `set_max_area 0` | 최소 면적 지향 |
 | False path | `RESETN` 비동기 성격 → 제약 제외 | `RESETN` 존재 시 `set_false_path -from [get_ports RESETN]` | 비동기 리셋 경로 제외 |
 
-| 항목 | 값(팀5 실제) | 의미 |
+| 항목 | 값(팀5 실제, SDC) | 의미 |
 |---|---|---|
 | 클럭 주기 | `20.0 ns` (50 MHz) | `create_clock CLK` 주기 20.0 ns |
 | 클럭 uncertainty | `0.8 ns` | 지터 + 스큐 마진 (`set_clock_uncertainty 0.8`) |
@@ -247,6 +279,16 @@
 | 동작 조건 | `TYPICAL (min=max, library gscl45nm)` | `set_operating_conditions -min TYPICAL -max TYPICAL` |
 | 면적 목표 | `set_max_area 0` | 가능한 한 최소 면적 목표 (`set_max_area 0`) |
 | False path | `RESETN`에서 출발하는 경로(존재 시) | `set_false_path -from [get_ports RESETN]` |
+
+### `team5/logs`, `team5/reports`, `team5/results`로 “SDC 제약 vs 최종 결과” 확인 방법(근거 파일)
+| 확인 항목 | 주로 볼 파일(팀5) | 확인 내용(발췌 예시/방법) |
+|---|---|---|
+| Setup/Hold/타이밍 요약 | `reports/pnr/timing_setup.rpt`, `timing_hold.rpt`, `reports/final/timing_summary.rpt` 등 | 팀5 발췌: setup 예시 `UCNT_reg[0]/D` **MET**, Slack **2.468ns**. hold 예시 `CNT_SOUND_reg[7]/D` **VIOLATED**, Slack **-0.904ns**. |
+| 제약 위반 종합 | `reports/pnr/violations.rpt` | `max_delay/setup`, `clock_period`, `skew`, `pulse_width`: 위반 없음 기재. `max_transition`/`max_capacitance`는 rpt 전체 확인 권장(발췌는 상단 요약 위주). |
+| 요약/규모 | `reports/final/summary.rpt` | Routed, Design **bam**, **# Instances 797**. |
+| 면적/전력, 물리검증, 산출물 | `reports/*`, `logs/*`, `results/*` | DRC/LVS/GDS, SDF/넷리스트/DEF로 교차 확인. |
+
+> 팀5 발췌 요약: setup 예시 **MET**, hold 예시 **VIOLATED**(음수 slack). SDC 값 준수 여부는 제약 파일 기준이며, 최종 타이밍 적합성은 위 rpt로 판정.
 
 ---
 
@@ -273,7 +315,7 @@
 | 면적 목표 | — | `set_max_area 0` | 최소 면적 지향 |
 | False path | `RESETN` 비동기 성격 → 제약 제외 | `RESETN` 존재 시 `set_false_path -from [get_ports RESETN]` | 비동기 리셋 경로 제외 |
 
-| 항목 | 값(팀6 실제) | 의미 |
+| 항목 | 값(팀6 실제, SDC) | 의미 |
 |---|---|---|
 | 클럭 주기 | `20.0 ns` (50 MHz) | `create_clock CLK` 주기 20.0 ns |
 | 클럭 uncertainty | `0.8 ns` | 지터 + 스큐 마진 (`set_clock_uncertainty 0.8`) |
@@ -290,8 +332,19 @@
 | 면적 목표 | `set_max_area 0` | 가능한 한 최소 면적 목표 (`set_max_area 0`) |
 | False path | `RESETN`에서 출발하는 경로(존재 시) | `set_false_path -from [get_ports RESETN]` |
 
+### `team6/logs`, `team6/reports`, `team6/results`로 “SDC 제약 vs 최종 결과” 확인 방법(근거 파일)
+| 확인 항목 | 주로 볼 파일(팀6) | 확인 내용(발췌 예시/방법) |
+|---|---|---|
+| Setup/Hold/타이밍 요약 | `reports/pnr/timing_setup.rpt`, `timing_hold.rpt`, `reports/final/timing_summary.rpt` 등 | 팀6 발췌: setup 예시 `U_IN/KEY1_reg[5]/D` **MET**, Slack **3.215ns**. hold 예시 `U_BZ/STEP_reg[14]/D` **VIOLATED**, Slack **-1.010ns** (상당한 음수). |
+| 제약 위반 종합 | `reports/pnr/violations.rpt` | `max_delay/setup`, `clock_period`, `skew`, `pulse_width`: 위반 없음 기재. `max_transition`/`max_capacitance`는 rpt 전체 확인 권장. |
+| 요약/규모 | `reports/final/summary.rpt` | Routed, Design **DOOR_LOCK**, **# Instances 1341**. |
+| 면적/전력, 물리검증, 산출물 | `reports/*`, `logs/*`, `results/*` | DRC/LVS/GDS, SDF/넷리스트/DEF 등으로 교차 확인. |
+
+> 팀6 발췌 요약: setup 예시 **MET**, hold 예시 **VIOLATED**(Slack **-1.010ns**로 비교적 큼). SDC 제약값은 파일이 기준이며, “최종 결과가 제약을 만족했는가”는 `timing_hold/setup`·`violations.rpt`(및 필요 시 DRC/LVS)로 판단.
+
 ---
 
 ## 참고(짧은 비교 메모)
 - team1/2/4/5/6: 클럭 `20.0 ns(50 MHz)`, I/O delay `max 8.0 / min 1.0`, false path 포트는 주로 `RESETN`(존재 시).
 - team3: 클럭 `100.0 ns(10 MHz)`, I/O delay `max 40.0 / min 1.0`, false path 포트는 `rstn_i`(존재 시). SDC는 `get_ports CLK`로 작성되어 있어 실제 포트명은 RTL과 대조 권장.
+- `logs/reports/results`(각 팀 `reports/pnr/*`, `reports/final/summary.rpt`, `results/*`, `logs/*`)로 확인한 공통 발췌 패턴(전수 아님): `timing_setup`/외부지연 포함 경로 예시는 대체로 **MET**(여유는 팀별 상이), 반면 `timing_hold.rpt`에서는 **team1~6 모두 hold 위반 예시(Slack 음수)** 가 관찰됨. `violations.rpt` 상 `max_delay/setup`, `clock_period`, `skew`, `pulse_width`, `max_transition`은 발췌 범위에서 위반 없음으로 기재된 경우가 많으나, **max_capacitance 위반 다수**가 team1/2/3에서 확인됨(팀4~6은 발췌 일부만 확인). DRC/LVS/GDS 최종 판정은 `logs/drc.log,lvs.log,gds.log` 및 `results/lvs/*`, `reports/drc/*`를 열어 개별 확인 필요.
