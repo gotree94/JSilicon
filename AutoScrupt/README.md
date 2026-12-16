@@ -214,9 +214,9 @@ source ~/.cshrc
 
 ```
 mkdir JSilicon2
-cp AutoScrupt.tar JSilicon2
+cp AutoScript.tar JSilicon2/
 cd JSilicon2
-tar -xvf AutoScrupt.tar
+tar -xvf AutoScript.tar
 ```
 
 ```
